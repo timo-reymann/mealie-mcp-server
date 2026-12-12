@@ -3,6 +3,7 @@ mealie-mcp-server
 [![LICENSE](https://img.shields.io/github/license/timo-reymann/mealie-mcp-server)](https://github.com/timo-reymann/mealie-mcp-server/blob/main/LICENSE)
 [![GitHub Actions](https://github.com/timo-reymann/mealie-mcp-server/actions/workflows/ci.yml/badge.svg)](https://github.com/timo-reymann/mealie-mcp-server/actions/workflows/ci.yml)
 [![GitHub Release](https://img.shields.io/github/v/tag/timo-reymann/mealie-mcp-server?label=version)](https://github.com/timo-reymann/mealie-mcp-server/releases)
+[![timo-reymann/mealie-mcp-server MCP server](https://camo.githubusercontent.com/138d00886c7eb45e1a0f1ea250d641b62fd43548fa0c561a6a2672d67dcb0895/68747470733a2f2f676c616d612e61692f6d63702f736572766572732f74696d6f2d7265796d616e6e2f6d65616c69652d6d63702d7365727665722f6261646765732f73636f72652e737667)](https://glama.ai/mcp/servers/timo-reymann/mealie-mcp-server)
 [![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=timo-reymann_mealie-mcp-server&metric=alert_status)](https://sonarcloud.io/dashboard?id=timo-reymann_mealie-mcp-server)
 [![Security Rating](https://sonarcloud.io/api/project_badges/measure?project=timo-reymann_mealie-mcp-server&metric=security_rating)](https://sonarcloud.io/dashboard?id=timo-reymann_mealie-mcp-server)
 [![Reliability Rating](https://sonarcloud.io/api/project_badges/measure?project=timo-reymann_mealie-mcp-server&metric=reliability_rating)](https://sonarcloud.io/dashboard?id=timo-reymann_mealie-mcp-server)
