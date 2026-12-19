@@ -145,6 +145,38 @@ describe('patch_recipe with instructions', () => {
   });
 });
 
+describe('patch_recipe with notes', () => {
+  it('maps notes to the notes payload, defaulting a missing title to an empty string', async () => {
+    const handler = handlers.get('patch_recipe')!;
+    await handler({
+      slug: 'chicken-shawarma',
+      notes: [{ title: 'Tip', text: 'Rest the meat.' }, { text: 'Serve with garlic sauce.' }],
+    });
+
+    expect(mockPatchRecipe).toHaveBeenCalledWith('chicken-shawarma', {
+      notes: [
+        { title: 'Tip', text: 'Rest the meat.' },
+        { title: '', text: 'Serve with garlic sauce.' },
+      ],
+    });
+    expect(mockGetRecipe).not.toHaveBeenCalled();
+  });
+
+  it('sends an empty notes list for [] so all notes are cleared', async () => {
+    const handler = handlers.get('patch_recipe')!;
+    await handler({ slug: 'chicken-shawarma', notes: [] });
+
+    expect(mockPatchRecipe).toHaveBeenCalledWith('chicken-shawarma', { notes: [] });
+  });
+
+  it('leaves notes out of the payload when notes is omitted', async () => {
+    const handler = handlers.get('patch_recipe')!;
+    await handler({ slug: 'chicken-shawarma', name: 'New Name' });
+
+    expect(mockPatchRecipe.mock.calls[0][1]).not.toHaveProperty('notes');
+  });
+});
+
 describe('patch_recipe with taxonomy fields', () => {
   it('fetches the recipe and merges category/tag changes into a single patch call', async () => {
     const handler = handlers.get('patch_recipe')!;
