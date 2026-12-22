@@ -751,7 +751,7 @@ export function registerRecipeTools(server: McpServer) {
   // @endpoints GET /api/recipes/{slug}, PATCH /api/recipes/{slug}
   server.tool(
     'patch_recipe',
-    'Partially updates a recipe. Optional categories/tags/taxonomyMode/createMissing assign taxonomy; unchanged Category/Tag collections are never written and, if taxonomy is the only thing requested and nothing changes, no PATCH is issued and the current recipe is returned with taxonomyChanges. Optional instructions is the complete new list of steps (not a patch): it replaces all steps, [] clears them, omitting it leaves them unchanged.',
+    'Partially updates a recipe. Optional categories/tags/taxonomyMode/createMissing assign taxonomy; unchanged Category/Tag collections are never written and, if taxonomy is the only thing requested and nothing changes, no PATCH is issued and the current recipe is returned with taxonomyChanges. Optional instructions is the complete new list of steps (not a patch): it replaces all steps, [] clears them, omitting it leaves them unchanged. Optional notes is the complete new list of recipe notes (the "Notes" section of the Mealie UI, for tips, variations or serving suggestions), with the same replace semantics: include existing notes to keep them, [] clears them, omitting it leaves them unchanged.',
     {
       slug: z.string(),
       name: z.string().optional(),
@@ -766,8 +766,19 @@ export function registerRecipeTools(server: McpServer) {
       taxonomyMode: taxonomyModeSchema.optional(),
       createMissing: createMissingSchema.optional(),
       instructions: z.array(z.string()).optional().describe('Complete new list of steps, in order. Replaces all steps; [] clears them.'),
+      notes: z
+        .array(
+          z
+            .object({
+              title: z.string().optional().describe('Short heading of the note; empty when omitted.'),
+              text: z.string(),
+            })
+            .strict(),
+        )
+        .optional()
+        .describe('Complete new list of recipe notes, in order. Replaces all notes; [] clears them.'),
     },
-    async ({ slug, categories, tags, taxonomyMode, createMissing, instructions, ...rest }) => {
+    async ({ slug, categories, tags, taxonomyMode, createMissing, instructions, notes, ...rest }) => {
       try {
         const data: Record<string, unknown> = {};
         for (const [key, value] of Object.entries(rest)) {
@@ -777,6 +788,9 @@ export function registerRecipeTools(server: McpServer) {
         }
         if (instructions !== undefined) {
           data.recipeInstructions = instructions.map((text) => ({ text }));
+        }
+        if (notes !== undefined) {
+          data.notes = notes.map(({ title, text }) => ({ title: title ?? '', text }));
         }
 
         let taxonomyChanges: { categories?: unknown; tags?: unknown } | undefined;
