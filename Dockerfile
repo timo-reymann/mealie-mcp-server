@@ -39,6 +39,10 @@ LABEL org.opencontainers.image.title="mealie-mcp-server" \
 
 WORKDIR /app
 
+# Create non-root user for security
+RUN addgroup -g 1001 -S nodejs && \
+    adduser -S nodejs -u 1001
+
 # Copy built files and LICENSE from builder
 COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/package.json ./package.json
@@ -48,10 +52,6 @@ COPY --from=builder /app/LICENSE ./LICENSE
 RUN npm install -g --ignore-scripts corepack@0.37.0 && \
     corepack enable && \
     yarn install --immutable --production
-
-# Create non-root user for security
-RUN addgroup -g 1001 -S nodejs && \
-    adduser -S nodejs -u 1001
 
 USER nodejs
 
