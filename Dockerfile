@@ -13,7 +13,7 @@ COPY LICENSE ./
 
 # Enable Corepack and install dependencies. Corepack is no longer bundled with
 # the node:26 images (removed upstream from Node 25+), so install it explicitly.
-RUN npm install -g corepack && \
+RUN npm install -g --ignore-scripts corepack@0.37.0 && \
     corepack enable && \
     yarn install --immutable --production=false
 
@@ -45,7 +45,7 @@ COPY --from=builder /app/package.json ./package.json
 COPY --from=builder /app/LICENSE ./LICENSE
 
 # Install only production dependencies (corepack not bundled, see builder stage)
-RUN npm install -g corepack && \
+RUN npm install -g --ignore-scripts corepack@0.37.0 && \
     corepack enable && \
     yarn install --immutable --production
 
