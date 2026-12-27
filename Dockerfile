@@ -11,8 +11,10 @@ COPY package.json yarn.lock ./
 # Copy LICENSE early so it's available in builder
 COPY LICENSE ./
 
-# Enable Corepack and install dependencies
-RUN corepack enable && \
+# Enable Corepack and install dependencies. Corepack is no longer bundled with
+# the node:26 images (removed upstream from Node 25+), so install it explicitly.
+RUN npm install -g corepack && \
+    corepack enable && \
     yarn install --immutable --production=false
 
 # Copy source files
@@ -26,7 +28,7 @@ FROM node:26-alpine AS runner
 
 # OCI Labels
 LABEL org.opencontainers.image.title="mealie-mcp-server" \
-      org.opencontainers.image.description="A Model Context Protocol (MCP) server for Mealie recipe management. Exposes 43 tools and 1 prompt for AI assistants to search, create, and manage recipes, meal plans, shopping lists, categories, and tags." \
+      org.opencontainers.image.description="A Model Context Protocol (MCP) server for Mealie recipe management. Exposes 74 tools and 1 prompt for AI assistants to search, create, and manage recipes, meal plans, shopping lists, categories, and tags." \
       org.opencontainers.image.ref.name="main" \
       org.opencontainers.image.licenses='MIT' \
       org.opencontainers.image.vendor="Timo Reymann <mail@timo-reymann.de>" \
@@ -42,8 +44,9 @@ COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/package.json ./package.json
 COPY --from=builder /app/LICENSE ./LICENSE
 
-# Install only production dependencies
-RUN corepack enable && \
+# Install only production dependencies (corepack not bundled, see builder stage)
+RUN npm install -g corepack && \
+    corepack enable && \
     yarn install --immutable --production
 
 # Create non-root user for security
