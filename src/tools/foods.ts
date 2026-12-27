@@ -1,4 +1,4 @@
-import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import * as foodsApi from '../api/foods.js';
 import {
@@ -7,17 +7,7 @@ import {
   DEFAULT_MAX_MATCHES_PER_QUERY,
   MAX_MATCHES_PER_QUERY_CAP,
 } from '../lib/multi-query-lookup.js';
-
-function successResponse(result: unknown) {
-  return { content: [{ type: 'text' as const, text: JSON.stringify(result) }] };
-}
-
-function errorResponse(error: unknown) {
-  return {
-    content: [{ type: 'text' as const, text: error instanceof Error ? error.message : String(error) }],
-    isError: true,
-  };
-}
+import { registerTool } from './tool-registration.js';
 
 const aliasesParamSchema = z
   .array(z.string())
@@ -28,7 +18,8 @@ const aliasesParamSchema = z
 
 export function registerFoodTools(server: McpServer): void {
   // @endpoints GET /api/foods
-  server.tool(
+  registerTool(
+    server,
     'get_foods',
     'Lists and searches the household\'s foods (reusable structured ingredient entities such as "chicken breast" ' +
       'or "onion") with plain pagination. For resolving several already-interpreted food concepts to candidate ' +
@@ -48,33 +39,21 @@ export function registerFoodTools(server: McpServer): void {
       page: z.number().optional(),
       perPage: z.number().optional(),
     },
-    async (params) => {
-      try {
-        const result = await foodsApi.getFoods(params);
-        return successResponse(result);
-      } catch (error) {
-        return errorResponse(error);
-      }
-    },
+    (params) => foodsApi.getFoods(params),
   );
 
   // @endpoints GET /api/foods/{id}
-  server.tool(
+  registerTool(
+    server,
     'get_food',
     'Retrieves a single food by ID, including its aliases and label information when present.',
     { foodId: z.string().uuid().describe('UUID of the food to retrieve.') },
-    async ({ foodId }) => {
-      try {
-        const result = await foodsApi.getFood(foodId);
-        return successResponse(result);
-      } catch (error) {
-        return errorResponse(error);
-      }
-    },
+    (params) => foodsApi.getFood(params.foodId),
   );
 
   // @endpoints GET /api/foods (with queryFilter)
-  server.tool(
+  registerTool(
+    server,
     'get_food_matches',
     'Finds existing canonical Mealie food candidates for multiple already-interpreted food concepts in one ' +
       'call, including stored aliases (which get_foods\' search does not check). Use this after deciding what ' +
@@ -108,18 +87,12 @@ export function registerFoodTools(server: McpServer): void {
             'matches) are kept first when a query has more candidates than this.',
         ),
     },
-    async ({ queries, maxMatchesPerQuery }) => {
-      try {
-        const result = await foodsApi.getFoodMatches(queries, { maxMatchesPerQuery });
-        return successResponse(result);
-      } catch (error) {
-        return errorResponse(error);
-      }
-    },
+    (params) => foodsApi.getFoodMatches(params.queries, { maxMatchesPerQuery: params.maxMatchesPerQuery }),
   );
 
   // @endpoints POST /api/foods
-  server.tool(
+  registerTool(
+    server,
     'create_food',
     'Creates a new food. Call get_foods first to check whether an existing food or alias already covers this ' +
       'name — creating a duplicate food fragments the taxonomy instead of reusing what is already there.',
@@ -130,18 +103,12 @@ export function registerFoodTools(server: McpServer): void {
       aliases: aliasesParamSchema.optional(),
       labelId: z.string().optional().describe('ID of an existing food label to assign. Does not create a new label.'),
     },
-    async (params) => {
-      try {
-        const result = await foodsApi.createFood(params);
-        return successResponse(result);
-      } catch (error) {
-        return errorResponse(error);
-      }
-    },
+    (params) => foodsApi.createFood(params),
   );
 
   // @endpoints GET /api/foods/{id}, PUT /api/foods/{id}
-  server.tool(
+  registerTool(
+    server,
     'update_food',
     'Updates an existing food. Fields left unspecified keep their current value. Sufficient for adding an alias: ' +
       'get_food the current record, append to its existing aliases, and pass the complete list back here. ' +
@@ -177,35 +144,26 @@ export function registerFoodTools(server: McpServer): void {
             'the flag for every household, or omit to leave it unchanged.',
         ),
     },
-    async ({ foodId, ...rest }) => {
-      try {
-        const result = await foodsApi.updateFood(foodId, rest);
-        return successResponse(result);
-      } catch (error) {
-        return errorResponse(error);
-      }
+    (params) => {
+      const { foodId, ...rest } = params;
+      return foodsApi.updateFood(foodId, rest);
     },
   );
 
   // @endpoints DELETE /api/foods/{id}
-  server.tool(
+  registerTool(
+    server,
     'delete_food',
     'DESTRUCTIVE and irreversible: permanently deletes a food. Use get_food first to verify this is the exact ' +
       'food intended. Deleting a food may affect recipes and shopping list items that reference it — Mealie may ' +
       'refuse the deletion in that case, leaving the food intact.',
     { foodId: z.string().uuid().describe('UUID of the food to delete.') },
-    async ({ foodId }) => {
-      try {
-        const result = await foodsApi.deleteFood(foodId);
-        return successResponse(result);
-      } catch (error) {
-        return errorResponse(error);
-      }
-    },
+    (params) => foodsApi.deleteFood(params.foodId),
   );
 
   // @endpoints GET /api/foods/{id}, PUT /api/foods/merge
-  server.tool(
+  registerTool(
+    server,
     'merge_foods',
     'DESTRUCTIVE and irreversible: merges one food into another. Every recipe ingredient referencing the ' +
       'from-food is moved to the to-food, and the from-food is permanently deleted. Its name and aliases are NOT ' +
@@ -217,13 +175,6 @@ export function registerFoodTools(server: McpServer): void {
       fromFoodId: z.string().uuid().describe('UUID of the food to merge away; it is deleted.'),
       toFoodId: z.string().uuid().describe('UUID of the food that remains and receives the references.'),
     },
-    async ({ fromFoodId, toFoodId }) => {
-      try {
-        const result = await foodsApi.mergeFoods(fromFoodId, toFoodId);
-        return successResponse(result);
-      } catch (error) {
-        return errorResponse(error);
-      }
-    },
+    (params) => foodsApi.mergeFoods(params.fromFoodId, params.toFoodId),
   );
 }
