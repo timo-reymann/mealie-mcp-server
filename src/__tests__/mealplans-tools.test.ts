@@ -62,13 +62,13 @@ beforeEach(() => {
 });
 
 describe('registration', () => {
-  it('registers all six meal plan tools', () => {
+  it('registers all five meal plan tools', () => {
     expect(calls.has('get_all_mealplans')).toBe(true);
     expect(calls.has('get_mealplan_with_recipes')).toBe(true);
-    expect(calls.has('create_mealplan')).toBe(true);
     expect(calls.has('create_mealplan_bulk')).toBe(true);
     expect(calls.has('get_todays_mealplan')).toBe(true);
     expect(calls.has('patch_mealplan')).toBe(true);
+    expect(calls.has('create_mealplan')).toBe(false);
   });
 });
 

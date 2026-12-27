@@ -110,8 +110,8 @@ describe('docs generation invariants', () => {
     }
   }
 
-  it('registers exactly 78 tools', () => {
-    expect(allToolNames).toHaveLength(78);
+  it('registers exactly 74 tools', () => {
+    expect(allToolNames).toHaveLength(74);
   });
 
   it('every tool has at least one @endpoints', () => {

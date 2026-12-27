@@ -3,6 +3,8 @@ import { z } from 'zod';
 import * as categoriesApi from '../api/categories.js';
 import { registerTool } from './tool-registration.js';
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export function registerCategoryTools(server: McpServer): void {
   // @endpoints GET /api/organizers/categories
   registerTool(
@@ -31,22 +33,18 @@ export function registerCategoryTools(server: McpServer): void {
     (params) => categoriesApi.createCategory(params.name),
   );
 
-  // @endpoints GET /api/organizers/categories/{id}
+  // @endpoints GET /api/organizers/categories/{id}, GET /api/organizers/categories/slug/{slug}
   registerTool(
     server,
     'get_category',
-    'Retrieves a single category by its UUID.',
-    { categoryId: z.string().uuid() },
-    (params) => categoriesApi.getCategory(params.categoryId),
-  );
-
-  // @endpoints GET /api/organizers/categories/slug/{slug}
-  registerTool(
-    server,
-    'get_category_by_slug',
-    'Retrieves a single category by its URL slug.',
-    { categorySlug: z.string() },
-    (params) => categoriesApi.getCategoryBySlug(params.categorySlug),
+    'Retrieves a single category by its UUID or URL slug.',
+    {
+      categoryIdOrSlug: z.string().describe('UUID or URL slug of the category to retrieve.'),
+    },
+    (params) =>
+      UUID_RE.test(params.categoryIdOrSlug)
+        ? categoriesApi.getCategory(params.categoryIdOrSlug)
+        : categoriesApi.getCategoryBySlug(params.categoryIdOrSlug),
   );
 
   // @endpoints PUT /api/organizers/categories/{id}
