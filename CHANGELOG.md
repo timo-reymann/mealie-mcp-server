@@ -1,3 +1,11 @@
+## [3.1.1](https://github.com/timo-reymann/mealie-mcp-server/compare/v3.1.0...v3.1.1) (2026-12-27)
+
+### Bug Fixes
+
+* **docker:** install corepack explicitly, node:26-alpine no longer bundles it ([69189aa](https://github.com/timo-reymann/mealie-mcp-server/commit/69189aaf80bad294908022c26afbfa23d706589f))
+* **docker:** move user creation ahead of the copy/install stage ([c409bd7](https://github.com/timo-reymann/mealie-mcp-server/commit/c409bd76cb75ed1019fac407a7fe1bc8f7da62eb))
+* **docker:** pin corepack@0.37.0 and skip lifecycle scripts ([2b503bf](https://github.com/timo-reymann/mealie-mcp-server/commit/2b503bfb292b0535e355cba564bed834126141e7))
+
 # [3.1.0](https://github.com/timo-reymann/mealie-mcp-server/compare/v3.0.0...v3.1.0) (2026-12-27)
 
 ### Features
