@@ -98,7 +98,7 @@ describe('strict tool inputs', () => {
   it('still accepts valid calls in every tool family (handler reached, no validation error)', async () => {
     fetchMock.mockResolvedValue(ok({ items: [], total: 0, page: 1, size: 50, slug: 'r', recipeIngredient: [] }));
     const valid: [string, Record<string, unknown>][] = [
-      ['get_recipe_concise', { slug: 'r' }],
+      ['get_recipe_detailed', { slug: 'r' }],
       ['patch_recipe', { slug: 'r', description: 'd' }],
       ['update_recipe_ingredients', { slug: 'r', ingredients: [{ quantity: 1, note: 'salt' }] }],
       ['get_todays_mealplan', {}],

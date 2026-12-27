@@ -2,17 +2,17 @@
 
 | Category | Tools |
 |---|---|
-| Recipes | 26 |
-| Meal Plans | 6 |
-| Categories | 7 |
-| Tags | 7 |
+| Recipes | 25 |
+| Meal Plans | 5 |
+| Categories | 6 |
+| Tags | 6 |
 | Shopping Lists | 13 |
 | Foods | 7 |
 | Units | 6 |
 | Tools | 6 |
-| **Total** | **78** |
+| **Total** | **74** |
 
-## Recipes Operations (26)
+## Recipes Operations (25)
 
 - `create_recipe` — POST /api/recipes, PUT /api/recipes/{slug}
   Creates a new recipe. Optionally sets ingredients and instructions on creation.
@@ -29,10 +29,6 @@
 - `find_recipes_for_ingredients` — GET /api/foods, GET /api/recipes/suggestions, GET /api/recipes
   Finds recipes that contain one or more requested ingredients. Ingredient names are resolved against Mealie's food taxonomy internally — never pass Mealie food UUIDs, just human-readable names like "branzino" or "chicken thighs". Use this for exact or approximate ingredient-based recipe discovery, e.g. deciding what to cook with an ingredient on hand. If an ingredient has no useful matches (see resolvedIngredients/unresolvedIngredients/matchSource in the response), the MCP will not guess a substitute on your behalf — retry this same tool with broader or substitutable ingredient terms you choose (e.g. "branzino" with no matches -> retry with "sea bass", "whole fish", or "snapper"), then use get_recipe_detailed or get_recipes_batch to inspect the most promising candidates.
   Params: `ingredients`, `categories`, `tags`, `requireAllIngredients`, `requireAllCategories`, `requireAllTags`, `limit`
-
-- `get_recipe_concise` — GET /api/recipes/{slug}
-  Retrieves a recipe by slug, filtered to summary fields (name, slug, servings, yield, total time, rating, ingredients, last made).
-  Params: `slug`
 
 - `get_recipe_detailed` — GET /api/recipes/{slug}
   Retrieves a recipe by slug with full details including nutrition, settings, and assets.
@@ -118,11 +114,7 @@
   Applies update_recipe_tools to several recipes in one call. Each update accepts the same legacy (tools + mode) or delta (add/remove) contract as the singular tool, with the same deterministic ID/slug/name resolution — you decide which tools each recipe needs. Recipes are processed independently with bounded concurrency (5 at a time), results are returned in input order with per-recipe success/error plus requested/succeeded/failed counts, and a failure on one recipe never stops or rolls back the others (no cross-recipe transaction; Tool organizers created for a recipe that later fails remain). Organizer creation via createMissing is serialized across the batch so a Tool requested by several recipes is created once. createMissing still applies per entry: an entry without it may fail as missing even if another entry in the same call creates that Tool, so set createMissing on every entry that names a new Tool. The whole call is rejected before any write for an empty batch, more than 25 updates, a missing slug, or the same recipe slug repeated.
   Params: `updates`
 
-## Meal Plans Operations (6)
-
-- `create_mealplan` — POST /api/households/mealplans
-  Creates a single meal plan entry for a given date.
-  Params: `date`, `recipeId`, `title`, `entryType`
+## Meal Plans Operations (5)
 
 - `create_mealplan_bulk` — POST /api/households/mealplans
   Creates multiple meal plan entries at once via bounded concurrent requests. Entries are independent: a failure of one does not stop or undo the others, so a partial failure leaves the successful entries written. Returns { created, failed, results } with one result per input entry in input order: { index, success: true, entry: { id, date, entryType, recipeId, title } } or { index, success: false, error }. The call is an error result only when every entry failed.
@@ -143,7 +135,7 @@
   Performs a batch of mixed operations on meal plan entries in a single call. Use this to move recipes between meal types, update entries, or add new ones.
   Params: `actions`
 
-## Categories Operations (7)
+## Categories Operations (6)
 
 - `create_category` — POST /api/organizers/categories
   Creates a new recipe category.
@@ -157,13 +149,9 @@
   Lists and searches the household's recipe categories with pagination.
   Params: `page`, `perPage`
 
-- `get_category` — GET /api/organizers/categories/{id}
-  Retrieves a single category by its UUID.
-  Params: `categoryId`
-
-- `get_category_by_slug` — GET /api/organizers/categories/slug/{slug}
-  Retrieves a single category by its URL slug.
-  Params: `categorySlug`
+- `get_category` — GET /api/organizers/categories/{id}, GET /api/organizers/categories/slug/{slug}
+  Retrieves a single category by its UUID or URL slug.
+  Params: `categoryIdOrSlug`
 
 - `get_empty_categories` — GET /api/organizers/categories/empty
   Returns categories that have no recipes assigned.
@@ -172,7 +160,7 @@
   Updates a category's name.
   Params: `categoryId`, `name`
 
-## Tags Operations (7)
+## Tags Operations (6)
 
 - `create_tag` — POST /api/organizers/tags
   Creates a new recipe tag.
@@ -185,13 +173,9 @@
 - `get_empty_tags` — GET /api/organizers/tags/empty
   Returns tags that have no recipes assigned.
 
-- `get_tag` — GET /api/organizers/tags/{id}
-  Retrieves a single tag by its UUID.
-  Params: `tagId`
-
-- `get_tag_by_slug` — GET /api/organizers/tags/slug/{slug}
-  Retrieves a single tag by its URL slug.
-  Params: `tagSlug`
+- `get_tag` — GET /api/organizers/tags/{id}, GET /api/organizers/tags/slug/{slug}
+  Retrieves a single tag by its UUID or URL slug.
+  Params: `tagIdOrSlug`
 
 - `get_tags` — GET /api/organizers/tags
   Lists and searches the household's recipe tags with pagination.

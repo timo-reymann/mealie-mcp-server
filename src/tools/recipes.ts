@@ -273,18 +273,6 @@ const expectedUpdatedAtSchema = z
       'back unchanged. A mismatch means the recipe changed since that read: the call fails before any write (a stale-snapshot guard, not an atomic conditional write).',
   );
 
-const conciseFields = [
-  'name',
-  'slug',
-  'recipeServings',
-  'recipeYieldQuantity',
-  'recipeYield',
-  'totalTime',
-  'rating',
-  'recipeIngredient',
-  'lastMade',
-] as const;
-
 const toolValueSchema = z.array(z.string().trim().min(1, 'Tool values must not be blank.'));
 
 function updateRecipeToolsMutationFields() {
@@ -416,27 +404,6 @@ export function registerRecipeTools(server: McpServer) {
     async ({ slug }) => {
       try {
         const result = await recipesApi.getRecipe(slug);
-        return successResponse(result);
-      } catch (error) {
-        return errorResponse(error);
-      }
-    },
-  );
-
-  // @endpoints GET /api/recipes/{slug}
-  server.tool(
-    'get_recipe_concise',
-    'Retrieves a recipe by slug, filtered to summary fields (name, slug, servings, yield, total time, rating, ingredients, last made).',
-    { slug: z.string() },
-    async ({ slug }) => {
-      try {
-        const raw = await recipesApi.getRecipe(slug);
-        const result: Record<string, unknown> = {};
-        for (const field of conciseFields) {
-          if (field in raw) {
-            result[field] = raw[field];
-          }
-        }
         return successResponse(result);
       } catch (error) {
         return errorResponse(error);
