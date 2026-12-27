@@ -1,3 +1,9 @@
+# [3.1.0](https://github.com/timo-reymann/mealie-mcp-server/compare/v3.0.0...v3.1.0) (2026-12-27)
+
+### Features
+
+* **recipes:** set recipe notes via patch_recipe ([683c4fb](https://github.com/timo-reymann/mealie-mcp-server/commit/683c4fb46072c0ae34995b431c3282db04d5ae2e))
+
 # [3.0.0](https://github.com/timo-reymann/mealie-mcp-server/compare/v2.1.0...v3.0.0) (2026-12-27)
 
 * refactor!: consolidate tool surface from 78 to 74 tools ([#80](https://github.com/timo-reymann/mealie-mcp-server/issues/80)) ([f2a8ad7](https://github.com/timo-reymann/mealie-mcp-server/commit/f2a8ad74f76a3297a2d71915cd4e7f1aa9da839e))
