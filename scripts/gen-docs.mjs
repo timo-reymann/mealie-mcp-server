@@ -35,9 +35,9 @@ function extractEndpoints(filePath) {
   const source = read(filePath);
   const map = new Map();
 
-  // Find all server.tool( calls and their preceding @endpoints comments
+  // Find all server.tool( / registerTool( calls and their preceding @endpoints comments
   const toolPattern =
-    /(?:\/\/\s*@endpoints\s+(.+?)\n)\s*server\.tool\(\s*\n?\s*'([a-zA-Z_]+)'/g;
+    /(?:\/\/\s*@endpoints\s+(.+?)\n)\s*(?:server\.tool\(\s*\n?\s*|registerTool\(\s*\n?\s*server,\s*\n?\s*)'([a-zA-Z_]+)'/g;
 
   let match;
   while ((match = toolPattern.exec(source)) !== null) {
@@ -184,13 +184,17 @@ function extractToolDefinitions(filePath) {
   const defs = [];
 
   const visit = (node) => {
-    if (
+    const isServerToolCall =
       ts.isCallExpression(node) &&
       ts.isPropertyAccessExpression(node.expression) &&
       node.expression.name.text === 'tool' &&
-      node.expression.expression.getText(sf) === 'server'
-    ) {
-      const [nameArg, descArg, shapeArg] = node.arguments;
+      node.expression.expression.getText(sf) === 'server';
+    const isRegisterToolCall =
+      ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === 'registerTool';
+    if (isServerToolCall || isRegisterToolCall) {
+      // registerTool(server, name, description, shape, handler) — shift past the server argument.
+      const argOffset = isRegisterToolCall ? 1 : 0;
+      const [nameArg, descArg, shapeArg] = node.arguments.slice(argOffset);
       const name = evalConst(nameArg, sf);
       const description = descArg ? evalConst(descArg, sf) : '';
       if (typeof description !== 'string') {

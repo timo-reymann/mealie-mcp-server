@@ -50,7 +50,7 @@ function extractEndpoints(filePath: string): Map<string, string[]> {
   const source = read(filePath);
   const map = new Map<string, string[]>();
   const toolPattern =
-    /(?:\/\/\s*@endpoints\s+(.+?)\n)\s*server\.tool\(\s*\n?\s*'([a-zA-Z_]+)'/g;
+    /(?:\/\/\s*@endpoints\s+(.+?)\n)\s*(?:server\.tool\(\s*\n?\s*|registerTool\(\s*\n?\s*server,\s*\n?\s*)'([a-zA-Z_]+)'/g;
 
   let match;
   while ((match = toolPattern.exec(source)) !== null) {
@@ -67,7 +67,7 @@ function extractEndpoints(filePath: string): Map<string, string[]> {
 function extractToolNames(filePath: string): string[] {
   const source = read(filePath);
   const names: string[] = [];
-  const toolRegex = /server\.tool\(\s*\n?\s*'([a-zA-Z_]+)'/g;
+  const toolRegex = /(?:server\.tool\(\s*\n?\s*|registerTool\(\s*\n?\s*server,\s*\n?\s*)'([a-zA-Z_]+)'/g;
   let match;
   while ((match = toolRegex.exec(source)) !== null) {
     names.push(match[1]);
@@ -79,7 +79,7 @@ function extractToolDescriptions(filePath: string): Map<string, string> {
   const source = read(filePath);
   const result = new Map<string, string>();
   const toolRegex =
-    /server\.tool\(\s*\n?\s*'([a-zA-Z_]+)'\s*,\s*\n?\s*'([^']*)'/g;
+    /(?:server\.tool\(\s*\n?\s*|registerTool\(\s*\n?\s*server,\s*\n?\s*)'([a-zA-Z_]+)'\s*,\s*\n?\s*'([^']*)'/g;
   let match;
   while ((match = toolRegex.exec(source)) !== null) {
     result.set(match[1], match[2]);

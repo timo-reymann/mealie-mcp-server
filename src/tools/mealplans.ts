@@ -1,14 +1,9 @@
-import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import * as mealplansApi from '../api/mealplans.js';
 import { getRecipesBatch } from '../api/recipes.js';
 import { mapWithConcurrency, DEFAULT_DETAIL_FETCH_CONCURRENCY } from '../lib/concurrency.js';
-
-function successResponse(result: unknown) {
-  return {
-    content: [{ type: 'text' as const, text: JSON.stringify(result) }],
-  };
-}
+import { successResponse, errorResponse, registerTool } from './tool-registration.js';
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const MEALPLAN_PAGE_SIZE = 100;
@@ -22,16 +17,10 @@ async function getAllMealplanItems(startDate: string, endDate: string): Promise<
   }
 }
 
-function errorResponse(error: unknown) {
-  return {
-    content: [{ type: 'text' as const, text: error instanceof Error ? error.message : String(error) }],
-    isError: true,
-  };
-}
-
-export function registerMealplanTools(server: McpServer) {
+export function registerMealplanTools(server: McpServer): void {
   // @endpoints GET /api/households/mealplans
-  server.tool(
+  registerTool(
+    server,
     'get_all_mealplans',
     'Lists meal plans with optional date range filtering and pagination.',
     {
@@ -40,18 +29,12 @@ export function registerMealplanTools(server: McpServer) {
       page: z.number().optional(),
       perPage: z.number().optional(),
     },
-    async (params) => {
-      try {
-        const result = await mealplansApi.getMealplans(params);
-        return { content: [{ type: 'text' as const, text: JSON.stringify(result) }] };
-      } catch (error) {
-        return { content: [{ type: 'text' as const, text: (error as Error).message }], isError: true };
-      }
-    },
+    (params) => mealplansApi.getMealplans(params),
   );
 
   // @endpoints GET /api/households/mealplans, GET /api/recipes/{slug}
-  server.tool(
+  registerTool(
+    server,
     'get_mealplan_with_recipes',
     'Returns meal plans with embedded recipe details (full recipe data fetched via batch requests with bounded concurrency).',
     {
@@ -59,43 +42,40 @@ export function registerMealplanTools(server: McpServer) {
       endDate: z.string().regex(DATE_RE, 'Expected YYYY-MM-DD'),
     },
     async (params) => {
-      try {
-        const allItems = await getAllMealplanItems(params.startDate, params.endDate);
-        // Mealie filters by date server-side; keep this as a guard so an ignored or mis-named param can't leak out-of-range entries.
-        const filtered = allItems.filter(
-          (item) => {
-            const date = item.date as string | undefined;
-            return date !== undefined && date >= params.startDate && date <= params.endDate;
-          },
-        );
+      const allItems = await getAllMealplanItems(params.startDate, params.endDate);
+      // Mealie filters by date server-side; keep this as a guard so an ignored or mis-named param can't leak out-of-range entries.
+      const filtered = allItems.filter(
+        (item) => {
+          const date = item.date as string | undefined;
+          return date !== undefined && date >= params.startDate && date <= params.endDate;
+        },
+      );
 
-        const recipeIds = new Set<string>();
-        for (const item of filtered) {
-          const recipeId = item.recipeId as string | undefined;
-          const recipeSlug = item.recipeSlug as string | undefined;
-          if (recipeId) recipeIds.add(recipeId);
-          if (recipeSlug) recipeIds.add(recipeSlug);
-        }
-
-        const recipeMap = recipeIds.size > 0 ? await getRecipesBatch(Array.from(recipeIds)) : {};
-
-        const enriched = filtered.map((item) => {
-          const recipeId = (item.recipeId as string) || (item.recipeSlug as string);
-          if (recipeId && recipeMap[recipeId]) {
-            return { ...item, recipe: recipeMap[recipeId] };
-          }
-          return item;
-        });
-
-        return { content: [{ type: 'text' as const, text: JSON.stringify(enriched) }] };
-      } catch (error) {
-        return { content: [{ type: 'text' as const, text: (error as Error).message }], isError: true };
+      const recipeIds = new Set<string>();
+      for (const item of filtered) {
+        const recipeId = item.recipeId as string | undefined;
+        const recipeSlug = item.recipeSlug as string | undefined;
+        if (recipeId) recipeIds.add(recipeId);
+        if (recipeSlug) recipeIds.add(recipeSlug);
       }
+
+      const recipeMap = recipeIds.size > 0 ? await getRecipesBatch(Array.from(recipeIds)) : {};
+
+      const enriched = filtered.map((item) => {
+        const recipeId = (item.recipeId as string) || (item.recipeSlug as string);
+        if (recipeId && recipeMap[recipeId]) {
+          return { ...item, recipe: recipeMap[recipeId] };
+        }
+        return item;
+      });
+
+      return enriched;
     },
   );
 
   // @endpoints POST /api/households/mealplans
-  server.tool(
+  registerTool(
+    server,
     'create_mealplan',
     'Creates a single meal plan entry for a given date.',
     {
@@ -104,14 +84,7 @@ export function registerMealplanTools(server: McpServer) {
       title: z.string().optional(),
       entryType: z.string().default('breakfast'),
     },
-    async (params) => {
-      try {
-        const result = await mealplansApi.createMealplan(params);
-        return { content: [{ type: 'text' as const, text: JSON.stringify(result) }] };
-      } catch (error) {
-        return { content: [{ type: 'text' as const, text: (error as Error).message }], isError: true };
-      }
-    },
+    (params) => mealplansApi.createMealplan(params),
   );
 
   // @endpoints POST /api/households/mealplans
@@ -157,18 +130,12 @@ export function registerMealplanTools(server: McpServer) {
   );
 
   // @endpoints GET /api/households/mealplans/today
-  server.tool(
+  registerTool(
+    server,
     'get_todays_mealplan',
     'Returns today\'s meal plan.',
     {},
-    async () => {
-      try {
-        const result = await mealplansApi.getTodaysMealplan();
-        return { content: [{ type: 'text' as const, text: JSON.stringify(result) }] };
-      } catch (error) {
-        return { content: [{ type: 'text' as const, text: (error as Error).message }], isError: true };
-      }
-    },
+    () => mealplansApi.getTodaysMealplan(),
   );
 
   // @endpoints DELETE /api/households/mealplans/{id}, GET /api/households/mealplans/{id}, PUT /api/households/mealplans/{id}, POST /api/households/mealplans

@@ -1,4 +1,4 @@
-import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import * as unitsApi from '../api/units.js';
 import {
@@ -7,17 +7,7 @@ import {
   DEFAULT_MAX_MATCHES_PER_QUERY,
   MAX_MATCHES_PER_QUERY_CAP,
 } from '../lib/multi-query-lookup.js';
-
-function successResponse(result: unknown) {
-  return { content: [{ type: 'text' as const, text: JSON.stringify(result) }] };
-}
-
-function errorResponse(error: unknown) {
-  return {
-    content: [{ type: 'text' as const, text: error instanceof Error ? error.message : String(error) }],
-    isError: true,
-  };
-}
+import { registerTool } from './tool-registration.js';
 
 const aliasesParamSchema = z
   .array(z.string())
@@ -47,7 +37,8 @@ const standardUnitParamSchema = z
 
 export function registerUnitTools(server: McpServer): void {
   // @endpoints GET /api/units
-  server.tool(
+  registerTool(
+    server,
     'get_units',
     'Search or list canonical Mealie ingredient units (e.g. "tablespoon", "cup", "gram") with plain pagination. ' +
       'Use this after interpreting an ingredient\'s unit text (e.g. deciding that "tbsp" in "2 tbsp olive oil" ' +
@@ -63,34 +54,22 @@ export function registerUnitTools(server: McpServer): void {
       page: z.number().optional(),
       perPage: z.number().optional(),
     },
-    async (params) => {
-      try {
-        const result = await unitsApi.getUnits(params);
-        return successResponse(result);
-      } catch (error) {
-        return errorResponse(error);
-      }
-    },
+    (params) => unitsApi.getUnits(params),
   );
 
   // @endpoints GET /api/units/{id}
-  server.tool(
+  registerTool(
+    server,
     'get_unit',
     'Retrieves a single canonical Mealie ingredient unit by ID, including its aliases, abbreviations, and ' +
       'standard-quantity conversion metadata when present.',
     { unitId: z.string().uuid().describe('UUID of the unit to retrieve.') },
-    async ({ unitId }) => {
-      try {
-        const result = await unitsApi.getUnit(unitId);
-        return successResponse(result);
-      } catch (error) {
-        return errorResponse(error);
-      }
-    },
+    (params) => unitsApi.getUnit(params.unitId),
   );
 
   // @endpoints GET /api/units (with queryFilter)
-  server.tool(
+  registerTool(
+    server,
     'get_unit_matches',
     'Finds existing canonical Mealie unit candidates for multiple already-interpreted unit concepts in one ' +
       'call, matching against names, plural names, abbreviations, plural abbreviations, and stored aliases ' +
@@ -126,18 +105,12 @@ export function registerUnitTools(server: McpServer): void {
             'than this.',
         ),
     },
-    async ({ queries, maxMatchesPerQuery }) => {
-      try {
-        const result = await unitsApi.getUnitMatches(queries, { maxMatchesPerQuery });
-        return successResponse(result);
-      } catch (error) {
-        return errorResponse(error);
-      }
-    },
+    (params) => unitsApi.getUnitMatches(params.queries, { maxMatchesPerQuery: params.maxMatchesPerQuery }),
   );
 
   // @endpoints POST /api/units
-  server.tool(
+  registerTool(
+    server,
     'create_unit',
     'Creates a canonical Mealie ingredient unit when an appropriate unit does not already exist. Call ' +
       'get_units first to check whether an existing unit or alias already covers this name — creating a ' +
@@ -166,18 +139,12 @@ export function registerUnitTools(server: McpServer): void {
       standardQuantity: standardQuantityParamSchema.optional(),
       standardUnit: standardUnitParamSchema.optional(),
     },
-    async (params) => {
-      try {
-        const result = await unitsApi.createUnit(params);
-        return successResponse(result);
-      } catch (error) {
-        return errorResponse(error);
-      }
-    },
+    (params) => unitsApi.createUnit(params),
   );
 
   // @endpoints GET /api/units/{id}, PUT /api/units/{id}
-  server.tool(
+  registerTool(
+    server,
     'update_unit',
     'Updates an existing canonical Mealie ingredient unit. Fields left unspecified keep their current value. ' +
       'Sufficient for adding an alias: get_unit the current record, append to its existing aliases, and pass ' +
@@ -208,30 +175,20 @@ export function registerUnitTools(server: McpServer): void {
         .optional()
         .describe(standardUnitParamSchema.description + ' Pass null (together with standardQuantity: null) to clear both.'),
     },
-    async ({ unitId, ...rest }) => {
-      try {
-        const result = await unitsApi.updateUnit(unitId, rest);
-        return successResponse(result);
-      } catch (error) {
-        return errorResponse(error);
-      }
+    (params) => {
+      const { unitId, ...rest } = params;
+      return unitsApi.updateUnit(unitId, rest);
     },
   );
 
   // @endpoints DELETE /api/units/{id}
-  server.tool(
+  registerTool(
+    server,
     'delete_unit',
     'DESTRUCTIVE and irreversible: permanently deletes a canonical Mealie ingredient unit. Use get_unit first ' +
       'to verify this is the exact unit intended. Deleting a unit that is still referenced by existing recipe ' +
       'ingredients will be refused by Mealie rather than cascaded.',
     { unitId: z.string().uuid().describe('UUID of the unit to delete.') },
-    async ({ unitId }) => {
-      try {
-        const result = await unitsApi.deleteUnit(unitId);
-        return successResponse(result);
-      } catch (error) {
-        return errorResponse(error);
-      }
-    },
+    (params) => unitsApi.deleteUnit(params.unitId),
   );
 }

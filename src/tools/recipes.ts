@@ -8,6 +8,7 @@ import { resolveTaxonomyFilter } from '../lib/taxonomy-resolution.js';
 import { setRecipeImage, setRecipeImageFromFile } from '../lib/recipe-image.js';
 import { setRecipeRating, RECIPE_RATING_MIN, RECIPE_RATING_MAX, RECIPE_RATING_STEP } from '../lib/recipe-rating.js';
 import { findRecipesForIngredients } from '../lib/find-recipes-for-ingredients.js';
+import { successResponse, errorResponse } from './tool-registration.js';
 import {
   getRecipesForClassification,
   CLASSIFICATION_DEFAULT_LIMIT,
@@ -283,19 +284,6 @@ const conciseFields = [
   'recipeIngredient',
   'lastMade',
 ] as const;
-
-function successResponse(result: unknown) {
-  return {
-    content: [{ type: 'text' as const, text: JSON.stringify(result) }],
-  };
-}
-
-function errorResponse(error: unknown) {
-  return {
-    content: [{ type: 'text' as const, text: error instanceof Error ? error.message : String(error) }],
-    isError: true,
-  };
-}
 
 const toolValueSchema = z.array(z.string().trim().min(1, 'Tool values must not be blank.'));
 

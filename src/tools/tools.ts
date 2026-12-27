@@ -1,4 +1,4 @@
-import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import * as toolsApi from '../api/tools.js';
 import {
@@ -7,21 +7,12 @@ import {
   DEFAULT_MAX_MATCHES_PER_QUERY,
   MAX_MATCHES_PER_QUERY_CAP,
 } from '../lib/multi-query-lookup.js';
-
-function successResponse(result: unknown) {
-  return { content: [{ type: 'text' as const, text: JSON.stringify(result) }] };
-}
-
-function errorResponse(error: unknown) {
-  return {
-    content: [{ type: 'text' as const, text: error instanceof Error ? error.message : String(error) }],
-    isError: true,
-  };
-}
+import { registerTool } from './tool-registration.js';
 
 export function registerToolTools(server: McpServer): void {
   // @endpoints GET /api/organizers/tools
-  server.tool(
+  registerTool(
+    server,
     'get_tools',
     'Search or list canonical Mealie Tool organizers (kitchen equipment, e.g. "Whisk", "Sheet Pan") with plain ' +
       'pagination. Search uses Mealie\'s native name-based search. Read-only. For resolving several ' +
@@ -31,31 +22,21 @@ export function registerToolTools(server: McpServer): void {
       page: z.number().optional(),
       perPage: z.number().optional(),
     },
-    async (params) => {
-      try {
-        return successResponse(await toolsApi.getTools(params));
-      } catch (error) {
-        return errorResponse(error);
-      }
-    },
+    (params) => toolsApi.getTools(params),
   );
 
   // @endpoints GET /api/organizers/tools/{id}
-  server.tool(
+  registerTool(
+    server,
     'get_tool',
     'Retrieves a single Mealie Tool organizer by ID, including metadata such as householdsWithTool when present.',
     { toolId: z.string().uuid().describe('UUID of the tool to retrieve.') },
-    async ({ toolId }) => {
-      try {
-        return successResponse(await toolsApi.getTool(toolId));
-      } catch (error) {
-        return errorResponse(error);
-      }
-    },
+    (params) => toolsApi.getTool(params.toolId),
   );
 
   // @endpoints GET /api/organizers/tools (with queryFilter)
-  server.tool(
+  registerTool(
+    server,
     'get_tool_matches',
     'Finds existing canonical Mealie Tool organizer candidates for multiple equipment names in one call, ' +
       'matching against tool name and slug. You decide which equipment a recipe needs (e.g. that it needs a ' +
@@ -85,33 +66,23 @@ export function registerToolTools(server: McpServer): void {
             `${MAX_MATCHES_PER_QUERY_CAP}).`,
         ),
     },
-    async ({ queries, maxMatchesPerQuery }) => {
-      try {
-        return successResponse(await toolsApi.getToolMatches(queries, { maxMatchesPerQuery }));
-      } catch (error) {
-        return errorResponse(error);
-      }
-    },
+    (params) => toolsApi.getToolMatches(params.queries, { maxMatchesPerQuery: params.maxMatchesPerQuery }),
   );
 
   // @endpoints POST /api/organizers/tools
-  server.tool(
+  registerTool(
+    server,
     'create_tool',
     'Creates a canonical Mealie Tool organizer when no appropriate one exists. Call get_tool_matches first to ' +
       'check whether an existing Tool already covers this equipment — creating a duplicate fragments the shared ' +
       'vocabulary. This tool does not manage household "on hand" ownership.',
     { name: z.string().describe('Name of the new tool. Cannot be blank.') },
-    async ({ name }) => {
-      try {
-        return successResponse(await toolsApi.createTool(name));
-      } catch (error) {
-        return errorResponse(error);
-      }
-    },
+    (params) => toolsApi.createTool(params.name),
   );
 
   // @endpoints GET /api/organizers/tools/{id}, PUT /api/organizers/tools/{id}
-  server.tool(
+  registerTool(
+    server,
     'update_tool',
     'Renames an existing Mealie Tool organizer. Reads the current Tool first and carries forward its existing ' +
       'householdsWithTool ownership metadata, since Mealie\'s PUT is a full replacement; household ownership ' +
@@ -120,27 +91,19 @@ export function registerToolTools(server: McpServer): void {
       toolId: z.string().uuid().describe('UUID of the tool to update.'),
       name: z.string().optional().describe('New name. At least one update field is required.'),
     },
-    async ({ toolId, ...rest }) => {
-      try {
-        return successResponse(await toolsApi.updateTool(toolId, rest));
-      } catch (error) {
-        return errorResponse(error);
-      }
+    (params) => {
+      const { toolId, ...rest } = params;
+      return toolsApi.updateTool(toolId, rest);
     },
   );
 
   // @endpoints DELETE /api/organizers/tools/{id}
-  server.tool(
+  registerTool(
+    server,
     'delete_tool',
     'DESTRUCTIVE and irreversible: permanently deletes a Mealie Tool organizer. Use get_tool first to verify ' +
       'this is the exact Tool intended. If Mealie refuses the deletion, its error is surfaced unchanged.',
     { toolId: z.string().uuid().describe('UUID of the tool to delete.') },
-    async ({ toolId }) => {
-      try {
-        return successResponse(await toolsApi.deleteTool(toolId));
-      } catch (error) {
-        return errorResponse(error);
-      }
-    },
+    (params) => toolsApi.deleteTool(params.toolId),
   );
 }

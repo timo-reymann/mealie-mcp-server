@@ -1,112 +1,73 @@
-import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import * as categoriesApi from '../api/categories.js';
+import { registerTool } from './tool-registration.js';
 
 export function registerCategoryTools(server: McpServer): void {
   // @endpoints GET /api/organizers/categories
-  server.tool(
+  registerTool(
+    server,
     'get_categories',
     'Lists and searches the household\'s recipe categories with pagination.',
     { page: z.number().optional(), perPage: z.number().optional() },
-    async (params) => {
-      try {
-        const result = await categoriesApi.getCategories(params);
-        return { content: [{ type: 'text' as const, text: JSON.stringify(result) }] };
-      } catch (error) {
-        return { content: [{ type: 'text' as const, text: (error as Error).message }], isError: true };
-      }
-    },
+    (params) => categoriesApi.getCategories(params),
   );
 
   // @endpoints GET /api/organizers/categories/empty
-  server.tool(
+  registerTool(
+    server,
     'get_empty_categories',
     'Returns categories that have no recipes assigned.',
     {},
-    async () => {
-      try {
-        const result = await categoriesApi.getEmptyCategories();
-        return { content: [{ type: 'text' as const, text: JSON.stringify(result) }] };
-      } catch (error) {
-        return { content: [{ type: 'text' as const, text: (error as Error).message }], isError: true };
-      }
-    },
+    () => categoriesApi.getEmptyCategories(),
   );
 
   // @endpoints POST /api/organizers/categories
-  server.tool(
+  registerTool(
+    server,
     'create_category',
     'Creates a new recipe category.',
     { name: z.string() },
-    async (params) => {
-      try {
-        const result = await categoriesApi.createCategory(params.name);
-        return { content: [{ type: 'text' as const, text: JSON.stringify(result) }] };
-      } catch (error) {
-        return { content: [{ type: 'text' as const, text: (error as Error).message }], isError: true };
-      }
-    },
+    (params) => categoriesApi.createCategory(params.name),
   );
 
   // @endpoints GET /api/organizers/categories/{id}
-  server.tool(
+  registerTool(
+    server,
     'get_category',
     'Retrieves a single category by its UUID.',
     { categoryId: z.string().uuid() },
-    async (params) => {
-      try {
-        const result = await categoriesApi.getCategory(params.categoryId);
-        return { content: [{ type: 'text' as const, text: JSON.stringify(result) }] };
-      } catch (error) {
-        return { content: [{ type: 'text' as const, text: (error as Error).message }], isError: true };
-      }
-    },
+    (params) => categoriesApi.getCategory(params.categoryId),
   );
 
   // @endpoints GET /api/organizers/categories/slug/{slug}
-  server.tool(
+  registerTool(
+    server,
     'get_category_by_slug',
     'Retrieves a single category by its URL slug.',
     { categorySlug: z.string() },
-    async (params) => {
-      try {
-        const result = await categoriesApi.getCategoryBySlug(params.categorySlug);
-        return { content: [{ type: 'text' as const, text: JSON.stringify(result) }] };
-      } catch (error) {
-        return { content: [{ type: 'text' as const, text: (error as Error).message }], isError: true };
-      }
-    },
+    (params) => categoriesApi.getCategoryBySlug(params.categorySlug),
   );
 
   // @endpoints PUT /api/organizers/categories/{id}
-  server.tool(
+  registerTool(
+    server,
     'update_category',
     'Updates a category\'s name.',
     { categoryId: z.string().uuid(), name: z.string().optional() },
-    async (params) => {
-      try {
-        const data: Record<string, unknown> = {};
-        if (params.name !== undefined) data.name = params.name;
-        const result = await categoriesApi.updateCategory(params.categoryId, data);
-        return { content: [{ type: 'text' as const, text: JSON.stringify(result) }] };
-      } catch (error) {
-        return { content: [{ type: 'text' as const, text: (error as Error).message }], isError: true };
-      }
+    (params) => {
+      const data: Record<string, unknown> = {};
+      if (params.name !== undefined) data.name = params.name;
+      return categoriesApi.updateCategory(params.categoryId, data);
     },
   );
 
   // @endpoints DELETE /api/organizers/categories/{id}
-  server.tool(
+  registerTool(
+    server,
     'delete_category',
     'Deletes a category. Mealie may refuse if recipes still reference it.',
     { categoryId: z.string().uuid() },
-    async (params) => {
-      try {
-        const result = await categoriesApi.deleteCategory(params.categoryId);
-        return { content: [{ type: 'text' as const, text: JSON.stringify(result) }] };
-      } catch (error) {
-        return { content: [{ type: 'text' as const, text: (error as Error).message }], isError: true };
-      }
-    },
+    (params) => categoriesApi.deleteCategory(params.categoryId),
   );
 }
