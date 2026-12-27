@@ -1,3 +1,18 @@
+# [3.0.0](https://github.com/timo-reymann/mealie-mcp-server/compare/v2.1.0...v3.0.0) (2026-12-27)
+
+* refactor!: consolidate tool surface from 78 to 74 tools ([#80](https://github.com/timo-reymann/mealie-mcp-server/issues/80)) ([f2a8ad7](https://github.com/timo-reymann/mealie-mcp-server/commit/f2a8ad74f76a3297a2d71915cd4e7f1aa9da839e))
+
+### BREAKING CHANGES
+
+* four redundant tools are removed.
+
+  - get_category_by_slug / get_tag_by_slug are gone; get_category and get_tag
+    now accept a UUID or URL slug (categoryIdOrSlug / tagIdOrSlug)
+  - create_mealplan is gone; use patch_mealplan append for a single entry or
+    create_mealplan_bulk for several
+  - get_recipe_concise is gone; use get_recipe_detailed
+  - The startup prompt now points to get_recipe_detailed as the default read
+
 # [2.1.0](https://github.com/timo-reymann/mealie-mcp-server/compare/v2.0.0...v2.1.0) (2026-10-25)
 
 
