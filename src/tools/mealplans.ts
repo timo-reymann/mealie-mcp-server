@@ -74,20 +74,6 @@ export function registerMealplanTools(server: McpServer): void {
   );
 
   // @endpoints POST /api/households/mealplans
-  registerTool(
-    server,
-    'create_mealplan',
-    'Creates a single meal plan entry for a given date.',
-    {
-      date: z.string(),
-      recipeId: z.string().optional(),
-      title: z.string().optional(),
-      entryType: z.string().default('breakfast'),
-    },
-    (params) => mealplansApi.createMealplan(params),
-  );
-
-  // @endpoints POST /api/households/mealplans
   server.tool(
     'create_mealplan_bulk',
     'Creates multiple meal plan entries at once via bounded concurrent requests. Entries are independent: a failure of one does not stop or undo the others, so a partial failure leaves the successful entries written. Returns { created, failed, results } with one result per input entry in input order: { index, success: true, entry: { id, date, entryType, recipeId, title } } or { index, success: false, error }. The call is an error result only when every entry failed.',

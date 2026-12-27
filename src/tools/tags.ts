@@ -3,6 +3,8 @@ import { z } from 'zod';
 import * as tagsApi from '../api/tags.js';
 import { registerTool } from './tool-registration.js';
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export function registerTagTools(server: McpServer): void {
   // @endpoints GET /api/organizers/tags
   registerTool(
@@ -31,22 +33,18 @@ export function registerTagTools(server: McpServer): void {
     (params) => tagsApi.createTag(params.name),
   );
 
-  // @endpoints GET /api/organizers/tags/{id}
+  // @endpoints GET /api/organizers/tags/{id}, GET /api/organizers/tags/slug/{slug}
   registerTool(
     server,
     'get_tag',
-    'Retrieves a single tag by its UUID.',
-    { tagId: z.string().uuid() },
-    (params) => tagsApi.getTag(params.tagId),
-  );
-
-  // @endpoints GET /api/organizers/tags/slug/{slug}
-  registerTool(
-    server,
-    'get_tag_by_slug',
-    'Retrieves a single tag by its URL slug.',
-    { tagSlug: z.string() },
-    (params) => tagsApi.getTagBySlug(params.tagSlug),
+    'Retrieves a single tag by its UUID or URL slug.',
+    {
+      tagIdOrSlug: z.string().describe('UUID or URL slug of the tag to retrieve.'),
+    },
+    (params) =>
+      UUID_RE.test(params.tagIdOrSlug)
+        ? tagsApi.getTag(params.tagIdOrSlug)
+        : tagsApi.getTagBySlug(params.tagIdOrSlug),
   );
 
   // @endpoints PUT /api/organizers/tags/{id}

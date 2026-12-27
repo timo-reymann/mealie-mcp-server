@@ -5,7 +5,6 @@ const EXISTING_RECIPE_TOOLS = [
   'get_recipes',
   'find_recipes_for_ingredients',
   'get_recipe_detailed',
-  'get_recipe_concise',
   'get_recipes_batch',
   'get_recipes_detailed_batch',
   'create_recipe',
